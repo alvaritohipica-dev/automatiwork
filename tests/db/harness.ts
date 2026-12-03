@@ -18,6 +18,9 @@ import { applyMigrations } from "../../db/migrate";
 export type TestDatabase = {
   ownerUrl: string;
   appUrl: string;
+  /** Usuario con el que se conecta Better Auth (solo esquema auth). */
+  authUrl: string;
+  authRole: string;
   adminUrl: string;
   ownerRole: string;
   appRole: string;
@@ -45,9 +48,21 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const appRole = `aw_test_app_${suffix}`;
   const ownerPw = randomBytes(12).toString("hex");
   const appPw = randomBytes(12).toString("hex");
+  const authRole = `aw_test_auth_${suffix}`;
+  const authPw = randomBytes(12).toString("hex");
 
   const root = postgres(adminBase, { max: 1, onnotice: () => {} });
   await root.unsafe(`create role ${ownerRole} login password '${ownerPw}' createrole nosuperuser nobypassrls`);
+  // Los roles de la app son globales del servidor: si ya existen de otra
+  // ejecución, el propietario nuevo necesita que se los presten (en Neon los
+  // crea el propio propietario y esto no hace falta).
+  for (const role of ["aw_authenticated", "aw_definer", "aw_auth_service"]) {
+    await root.unsafe(`do $$ begin
+      if not exists (select 1 from pg_roles where rolname = '${role}') then
+        create role ${role} nologin noinherit nobypassrls;
+      end if; end $$`);
+    await root.unsafe(`grant ${role} to ${ownerRole} with admin option`);
+  }
   await root.unsafe(`create database ${dbName} owner ${ownerRole}`);
   await root.end();
 
@@ -63,6 +78,10 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   await admin.unsafe(`create role ${appRole} login password '${appPw}' noinherit nosuperuser nobypassrls`);
   await admin.unsafe(`grant aw_authenticated to ${appRole}`);
   await admin.unsafe(`grant connect on database ${dbName} to ${appRole}`);
+  await admin.unsafe(`create role ${authRole} login password '${authPw}' inherit nosuperuser nobypassrls`);
+  await admin.unsafe(`grant aw_auth_service to ${authRole}`);
+  await admin.unsafe(`grant connect on database ${dbName} to ${authRole}`);
+  await admin.unsafe(`alter role ${authRole} in database ${dbName} set search_path = auth`);
 
   const cleanup = async () => {
     await admin.end({ timeout: 5 });
@@ -70,6 +89,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     try {
       await r.unsafe(`drop database if exists ${dbName} with (force)`);
       await r.unsafe(`drop role if exists ${appRole}`);
+      await r.unsafe(`drop role if exists ${authRole}`);
       await r.unsafe(`drop role if exists ${ownerRole}`);
     } finally {
       await r.end({ timeout: 5 });
@@ -79,6 +99,8 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   return {
     ownerUrl,
     appUrl: withCredentials(adminBase, appRole, appPw, dbName),
+    authUrl: withCredentials(adminBase, authRole, authPw, dbName),
+    authRole,
     adminUrl: adminDbUrl,
     ownerRole,
     appRole,
