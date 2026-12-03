@@ -25,4 +25,4 @@ grant aw_auth_service to e2e_auth;
 alter role e2e_auth in database e2e set search_path = auth;
 SQL
 
-node scripts/crear-bucket.ts
+npm run s3:crear-bucket

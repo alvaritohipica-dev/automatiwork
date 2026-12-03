@@ -7,43 +7,37 @@ entra, solo durante esa petición, en el rol `aw_authenticated` y le dice a la b
 **quién** está pidiendo los datos. Las reglas de la base (RLS) solo devuelven las
 filas de la empresa de esa persona. Al acabar la petición, todo se deshace.
 
-## Las tres identidades
+## Las identidades
 
 | Usuario de base | Para qué | Dónde se usa |
 |---|---|---|
-| **Propietario** (en Neon, `neondb_owner`) | Crear y cambiar tablas (migraciones) | Solo `npm run db:migrate`, variable `DATABASE_URL_MIGRATIONS`. **Nunca** en Vercel. |
-| **`automatiwork_app`** | Conexión de la aplicación | Variable `DATABASE_URL` (Vercel y `.env.local`). |
-| **`aw_authenticated`** | Rol sin login con los permisos de negocio | La app entra en él dentro de cada transacción. |
+| **Propietario** (en Neon, `neondb_owner`) | Crear y cambiar tablas (migraciones), nombrar superadmin | Solo `npm run db:migrate` y `npm run admin:superadmin`, variable `DATABASE_URL_MIGRATIONS`. **Nunca** en Vercel. |
+| **`automatiwork_app`** (NOINHERIT) | Conexión de la aplicación | Variable `DATABASE_URL`. |
+| **`automatiwork_auth`** (miembro de `aw_auth_service`) | Conexión de Better Auth, solo esquema `auth` | Variable `AUTH_DATABASE_URL`. |
+| `aw_authenticated` | Rol sin login con los permisos de negocio | La app entra en él dentro de cada transacción. |
+| `aw_definer` | Dueño de las funciones `SECURITY DEFINER` | Interno; nadie se conecta con él. |
+| `aw_auth_service` | Permisos sobre el esquema `auth` | Lo hereda `automatiwork_auth`. |
 
-Además, todas las tablas tienen RLS **forzada** (`force row level security`): ni el
-propietario de la tabla se la salta. Si una migración crea una tabla sin RLS
+Todas las tablas de `public` y `app` tienen RLS **forzada** (`force row level security`):
+ni el propietario de la tabla se la salta. Si una migración crea una tabla sin RLS
 forzada, `npm run db:migrate` falla.
 
-Al arrancar, la aplicación comprueba que su usuario de conexión no es superusuario,
-no es propietario de nada, no puede saltarse RLS y no hereda permisos. Si algo de
-eso falla, **se niega a funcionar**.
+Al arrancar, la aplicación comprueba sus dos usuarios de conexión (no superusuario,
+no propietario de nada, no salta RLS, sin roles de más, `search_path` correcto en el
+de autenticación). Si algo falla, **se niega a funcionar**.
 
-## Instalación en Neon (paso a paso)
+## Tablas
 
-> Se hará juntos cuando toque publicar. Aquí queda documentado.
+- `auth.*`: cuentas, sesiones y tokens de Better Auth (contraseñas cifradas).
+- `profiles`: nombre, rol de plataforma (`superadmin`) y estado de cada cuenta.
+- `organizations`, `memberships`: empresas y su gerente (una empresa por persona).
+- `employees`, `employee_documents`: personal y sus documentos (los archivos viven en R2).
+- `audit_log`: registro de actividad inmutable.
+- `app_meta.schema_migrations`: migraciones aplicadas, con su huella (sha256).
 
-1. Crea un proyecto en Neon eligiendo una región de la **UE** (por ejemplo Frankfurt).
-2. Copia la cadena de conexión del propietario (`neondb_owner`) y guárdala **solo**
-   en tu `.env.local` como `DATABASE_URL_MIGRATIONS`.
-3. Aplica las migraciones:
-   ```powershell
-   npm run db:migrate
-   ```
-   Resultado esperado: `Listo. Aplicadas: N. Ya estaban: 0.`
-4. En el **SQL Editor** de Neon, crea el usuario de la aplicación (cambia la
-   contraseña por una larga y aleatoria; no la pegues en ningún chat):
-   ```sql
-   create role automatiwork_app login password 'CAMBIA_ESTO' noinherit nosuperuser nobypassrls;
-   grant aw_authenticated to automatiwork_app;
-   grant connect on database neondb to automatiwork_app;
-   ```
-5. Construye la cadena de `DATABASE_URL` con ese usuario y el **host con `-pooler`**
-   que te da Neon, y ponla en `.env.local` y en Vercel (marcada como secreta).
+## Instalación en Neon
+
+Ver [`PUBLICAR.md`](PUBLICAR.md), paso 2.
 
 ## Cómo escribir consultas en la aplicación
 
@@ -69,7 +63,7 @@ Necesita un PostgreSQL de pruebas (`TEST_DATABASE_ADMIN_URL`). En tu Windows no
 hace falta: **GitHub las ejecuta solo** en cada cambio (ver `.github/workflows/ci.yml`).
 **Nunca** apuntes `TEST_DATABASE_ADMIN_URL` a una base con datos reales.
 
-Qué demuestran hoy (20 pruebas):
+Qué demuestran (60 pruebas; detalle en [`PRUEBAS.md`](PRUEBAS.md)), entre otras cosas:
 
 - Cada usuario ve solo los datos de su empresa; uno sin empresa no ve nada.
 - No se puede insertar, modificar, borrar ni mover datos hacia otra empresa.
