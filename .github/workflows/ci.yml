@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   check:
+    name: Tipos, lint, pruebas y base de datos
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -35,3 +36,63 @@ jobs:
       - run: npm run check
       - run: npm run db:test
       - run: npm run build
+
+  e2e:
+    name: Pruebas en navegador (extremo a extremo)
+    runs-on: ubuntu-latest
+    needs: check
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # Valores SOLO de prueba (servicios efímeros de esta ejecución).
+      DATABASE_URL: postgresql://e2e_app:e2e_app_pw@localhost:5432/e2e
+      AUTH_DATABASE_URL: postgresql://e2e_auth:e2e_auth_pw@localhost:5432/e2e
+      APP_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: secreto-solo-para-pruebas-ci-0123456789
+      REGISTRATION_OPEN: "true"
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: automatiwork-e2e
+      S3_ACCESS_KEY_ID: test
+      S3_SECRET_ACCESS_KEY: test
+      DEV_MAIL_DIR: ${{ github.workspace }}/.e2e-mail
+      E2E_MAIL_DIR: ${{ github.workspace }}/.e2e-mail
+      E2E_OWNER_DATABASE_URL: postgresql://e2e_owner:e2e_owner_pw@localhost:5432/e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - name: Almacén S3 de pruebas (moto)
+        run: |
+          pip install "moto[server]"
+          nohup moto_server -H 127.0.0.1 -p 9000 > moto.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:9000/ >/dev/null && break; sleep 1; done
+      - name: Base de datos y bucket de pruebas
+        run: tests/e2e/ci/preparar-entorno.sh
+      - run: npx playwright install --with-deps chromium
+      - name: Arrancar la aplicación
+        run: |
+          nohup npx next dev -p 3000 > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/entrar >/dev/null && break; sleep 2; done
+      - run: npm run e2e
+      - name: Registro de la aplicación si algo falla
+        if: failure()
+        run: tail -n 200 app.log

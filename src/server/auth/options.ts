@@ -11,7 +11,7 @@
  *   - Al restablecer contraseña se cierran todas las sesiones.
  *   - Los enlaces de correo llevan a NUESTRAS páginas, que piden pulsar un botón
  *     (así los antivirus de correo que "abren" enlaces no los gastan).
- *   - Límite de intentos guardado en la base (funciona en Vercel).
+ *   - Límite de intentos propio, guardado en la base (funciona en Vercel).
  *   - Cuentas suspendidas: no pueden crear sesión.
  */
 import { betterAuth, type BetterAuthOptions } from "better-auth";
@@ -84,21 +84,10 @@ export function buildAuthOptions(deps: AuthDeps) {
       expiresIn: SESSION_HOURS * 60 * 60,
       updateAge: 60 * 60,
     },
-    rateLimit: {
-      enabled: true,
-      storage: "database",
-      window: 60,
-      max: 60,
-      customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
-        "/sign-up/email": { window: 60 * 60, max: 5 },
-        "/request-password-reset": { window: 60 * 60, max: 5 },
-        "/send-verification-email": { window: 60 * 60, max: 5 },
-        "/reset-password": { window: 60 * 15, max: 10 },
-        "/verify-email": { window: 60 * 15, max: 10 },
-        "/change-password": { window: 60 * 15, max: 5 },
-      },
-    },
+    // La app no expone las rutas HTTP de Better Auth: llama a su API desde el
+    // servidor. Su limitador solo actúa en esas rutas, así que usamos el
+    // nuestro (src/server/auth/rate-limit.ts), que también guarda en la base.
+    rateLimit: { enabled: false },
     databaseHooks: {
       session: {
         create: {

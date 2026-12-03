@@ -190,3 +190,28 @@ $$;
 alter function app.register_organization(text, text) owner to aw_definer;
 revoke all on function app.register_organization(text, text) from public;
 grant execute on function app.register_organization(text, text) to aw_authenticated;
+
+-- -----------------------------------------------------------------------------
+-- Estado de la pertenencia del usuario actual, para mostrar la pantalla
+-- adecuada: 'none' (sin empresa), 'active', o 'suspended' (empresa o
+-- pertenencia suspendida). No revela nada más.
+-- -----------------------------------------------------------------------------
+create or replace function app.my_membership_state()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when m.user_id is null then 'none'
+    when m.status = 'active' and o.status = 'active' then 'active'
+    else 'suspended'
+  end
+  from (select app.current_user_id() as uid) me
+  left join public.memberships m on m.user_id = me.uid
+  left join public.organizations o on o.id = m.organization_id
+$$;
+alter function app.my_membership_state() owner to aw_definer;
+revoke all on function app.my_membership_state() from public;
+grant execute on function app.my_membership_state() to aw_authenticated;
