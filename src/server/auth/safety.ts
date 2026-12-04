@@ -5,8 +5,10 @@
 import type { Pool } from "pg";
 
 export class UnsafeAuthConnectionError extends Error {
-  constructor(public readonly problems: string[]) {
+  readonly problems: string[];
+  constructor(problems: string[]) {
     super(`Conexión de autenticación insegura: ${problems.join("; ")}`);
+    this.problems = problems;
     this.name = "UnsafeAuthConnectionError";
   }
 }

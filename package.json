@@ -14,7 +14,8 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "admin:superadmin": "node --env-file-if-exists=.env.local scripts/superadmin.ts",
     "e2e": "playwright test --trace off",
-    "s3:crear-bucket": "node --env-file-if-exists=.env.local scripts/crear-bucket.ts"
+    "s3:crear-bucket": "node --env-file-if-exists=.env.local scripts/crear-bucket.ts",
+    "db:usuarios": "node --env-file-if-exists=.env.local scripts/usuarios-bd.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

@@ -8,11 +8,13 @@
  * Si algo falla, la aplicación se niega a arrancar: mejor caída que expuesta.
  */
 import type postgres from "postgres";
-import { APP_ROLE } from "./user-context";
+import { APP_ROLE } from "./user-context.ts";
 
 export class UnsafeConnectionError extends Error {
-  constructor(public readonly problems: string[]) {
+  readonly problems: string[];
+  constructor(problems: string[]) {
     super(`Conexión de base de datos insegura: ${problems.join("; ")}`);
+    this.problems = problems;
     this.name = "UnsafeConnectionError";
   }
 }

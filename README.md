@@ -25,6 +25,7 @@ npm run dev            # la aplicación en http://localhost:3000
 npm run check          # tipos + lint + pruebas unitarias
 npm run build          # compila como en producción
 npm run db:migrate     # instala/actualiza la base (usa DATABASE_URL_MIGRATIONS)
+npm run db:usuarios    # crea los usuarios de la app y comprueba que son seguros
 npm run admin:superadmin -- correo@ejemplo.es   # nombra al administrador de la plataforma
 npm run db:test        # pruebas de base de datos (necesitan PostgreSQL de pruebas)
 npm run e2e            # pruebas en navegador (necesitan el entorno de pruebas)
@@ -33,10 +34,14 @@ npm run e2e            # pruebas en navegador (necesitan el entorno de pruebas)
 Las pruebas de base de datos y de navegador **las ejecuta GitHub solo** en cada
 cambio (`.github/workflows/ci.yml`). En tu Windows no hace falta lanzarlas.
 
+Botones manuales en GitHub (pestaña **Actions**): **Instalar o actualizar la base de datos**
+y **Administrador de la plataforma**. Usan los secretos del repositorio; ver `docs/IPHONE.md`.
+
 ## Documentación
 
-- [`docs/PUBLICAR.md`](docs/PUBLICAR.md): **guía paso a paso** para ponerla en marcha (Neon, R2, Resend, Vercel).
+- [`docs/PUBLICAR.md`](docs/PUBLICAR.md): **guía paso a paso** para ponerla en marcha desde un ordenador (Neon, R2, Resend, Vercel).
+- [`docs/IPHONE.md`](docs/IPHONE.md): la misma puesta en marcha **solo con un iPhone**, usando los botones de GitHub.
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está construida y qué reglas de seguridad cumple.
 - [`docs/BASE_DE_DATOS.md`](docs/BASE_DE_DATOS.md): usuarios de base de datos, RLS y cómo escribir consultas.
 - [`docs/PRUEBAS.md`](docs/PRUEBAS.md): qué se prueba, qué se ha comprobado y qué **no**.
-- [`.env.example`](.env.example): todas las variables explicadas. Los valores reales solo en `.env.local` (nunca en GitHub) y en Vercel marcados como "Sensitive".
+- [`.env.example`](.env.example): todas las variables explicadas. Los valores reales solo en `.env.local`, en los *Secrets* de GitHub (solo los de los botones) y en Vercel marcados como "Sensitive"; nunca en el código.

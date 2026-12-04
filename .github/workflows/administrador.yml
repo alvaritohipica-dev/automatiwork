@@ -1,0 +1,41 @@
+# Botón: Actions → "Administrador de la plataforma" → Run workflow.
+# Da (o quita) permiso de administrador a la cuenta del secreto SUPERADMIN_EMAIL.
+# La cuenta tiene que existir ya (registrada y con el correo confirmado).
+# El correo va en un secreto para que no aparezca en los registros públicos.
+name: Administrador de la plataforma
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "¿Qué hacer con la cuenta de SUPERADMIN_EMAIL?"
+        type: choice
+        options:
+          - nombrar
+          - quitar
+        default: nombrar
+
+permissions:
+  contents: read
+
+jobs:
+  administrador:
+    name: Cambiar permiso de administrador
+    runs-on: ubuntu-latest
+    if: github.ref_name == github.event.repository.default_branch
+    env:
+      DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+      SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Nombrar
+        if: inputs.accion == 'nombrar'
+        run: npm run admin:superadmin
+      - name: Quitar
+        if: inputs.accion == 'quitar'
+        run: npm run admin:superadmin -- --quitar

@@ -57,8 +57,9 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
       # Valores SOLO de prueba (servicios efímeros de esta ejecución).
-      DATABASE_URL: postgresql://e2e_app:e2e_app_pw@localhost:5432/e2e
-      AUTH_DATABASE_URL: postgresql://e2e_auth:e2e_auth_pw@localhost:5432/e2e
+      # channel_binding como en las direcciones de Neon, para probar que se acepta.
+      DATABASE_URL: postgresql://automatiwork_app:e2e-app-clave-solo-pruebas@localhost:5432/e2e?channel_binding=require
+      AUTH_DATABASE_URL: postgresql://automatiwork_auth:e2e-auth-clave-solo-pruebas@localhost:5432/e2e?channel_binding=require
       APP_URL: http://localhost:3000
       BETTER_AUTH_SECRET: secreto-solo-para-pruebas-ci-0123456789
       REGISTRATION_OPEN: "true"

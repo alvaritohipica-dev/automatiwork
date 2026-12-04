@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import postgres from "postgres";
+import { normalizePostgresUrl } from "../src/lib/postgres-url.ts";
 
 const MIGRATION_FILE = /^\d{4}_[a-z0-9_]+\.sql$/;
 const LOCK_KEY = 0x4157_4d47; // "AWMG"
@@ -33,7 +34,7 @@ export async function applyMigrations(
   }
 
   // Una sola conexión: el bloqueo consultivo pertenece a la conexión.
-  const sql = postgres(connectionUrl, { max: 1, prepare: false, onnotice: () => {} });
+  const sql = postgres(normalizePostgresUrl(connectionUrl), { max: 1, prepare: false, onnotice: () => {} });
   const result: MigrationResult = { applied: [], skipped: [] };
 
   try {

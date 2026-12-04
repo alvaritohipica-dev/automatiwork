@@ -1,6 +1,7 @@
 # Publicar AUTOMATIWORK paso a paso
 
 Guía para hacerlo sin saber programar, desde **Windows PowerShell**.
+¿Solo tienes un iPhone? Sigue [`IPHONE.md`](IPHONE.md).
 Tiempo aproximado: 1–2 horas la primera vez.
 
 > **Reglas de oro**
@@ -42,21 +43,16 @@ rellenando en los pasos siguientes. **Guarda** (Ctrl+G) cada vez.
    npm run db:migrate
    ```
    Resultado esperado: `Listo. Aplicadas: 4. Ya estaban: 0.`
-4. Inventa **dos contraseñas largas distintas** (ver el paso 5 para generarlas). En Neon, abre **SQL Editor** y ejecuta (cambiando `CLAVE_APP` y `CLAVE_AUTH` por esas contraseñas):
-   ```sql
-   create role automatiwork_app login password 'CLAVE_APP' noinherit;
-   grant aw_authenticated to automatiwork_app;
-
-   create role automatiwork_auth login password 'CLAVE_AUTH' inherit;
-   grant aw_auth_service to automatiwork_auth;
-   alter role automatiwork_auth in database neondb set search_path = auth;
-   ```
-   Resultado esperado: `CREATE ROLE`, `GRANT`… sin errores.
-5. Para generar una contraseña aleatoria en PowerShell:
+4. Genera **dos contraseñas distintas** (de 20 a 100 caracteres; solo letras, números y `-`):
    ```powershell
    -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
    ```
-6. En **Connect**, **activa** "Connection pooling" (el host lleva `-pooler`). Copia la cadena y cambia usuario y contraseña:
+   Añádelas a `.env.local` como `APP_DB_PASSWORD=` y `AUTH_DB_PASSWORD=`, y crea los usuarios:
+   ```powershell
+   npm run db:usuarios
+   ```
+   Resultado esperado: `Comprobado: automatiwork_app y automatiwork_auth se conectan y son seguros.`
+5. En **Connect**, **activa** "Connection pooling" (el host lleva `-pooler`). Copia la cadena y cambia usuario y contraseña:
    - `DATABASE_URL=postgresql://automatiwork_app:CLAVE_APP@ep-xxxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require`
    - `AUTH_DATABASE_URL=postgresql://automatiwork_auth:CLAVE_AUTH@ep-xxxx-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require`
 

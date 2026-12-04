@@ -17,12 +17,9 @@ psql "$ADMIN_URL" -q -c "create database e2e owner e2e_owner"
 export DATABASE_URL_MIGRATIONS="postgresql://e2e_owner:e2e_owner_pw@localhost:5432/e2e"
 npm run db:migrate
 
-psql "${ADMIN_URL%/*}/e2e" -v ON_ERROR_STOP=1 -q <<'SQL'
-create role e2e_app login password 'e2e_app_pw' noinherit;
-grant aw_authenticated to e2e_app;
-create role e2e_auth login password 'e2e_auth_pw' inherit;
-grant aw_auth_service to e2e_auth;
-alter role e2e_auth in database e2e set search_path = auth;
-SQL
+# Los usuarios de la aplicación se crean con el mismo script que en producción.
+APP_DB_PASSWORD=e2e-app-clave-solo-pruebas \
+AUTH_DB_PASSWORD=e2e-auth-clave-solo-pruebas \
+  npm run db:usuarios
 
 npm run s3:crear-bucket

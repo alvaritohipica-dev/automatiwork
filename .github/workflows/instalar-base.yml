@@ -1,0 +1,38 @@
+# Botón: Actions → "Instalar o actualizar la base de datos" → Run workflow.
+# Instala/actualiza las tablas y crea los usuarios de la aplicación en Neon.
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   DATABASE_URL_MIGRATIONS, APP_DB_PASSWORD, AUTH_DB_PASSWORD
+# Nada de esto se imprime: GitHub oculta los secretos en los registros.
+name: Instalar o actualizar la base de datos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: base-de-datos
+  cancel-in-progress: false
+
+jobs:
+  instalar:
+    name: Tablas y usuarios
+    runs-on: ubuntu-latest
+    # Solo desde la rama principal del repositorio.
+    if: github.ref_name == github.event.repository.default_branch
+    env:
+      DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+      APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+      AUTH_DB_PASSWORD: ${{ secrets.AUTH_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar o actualizar las tablas
+        run: npm run db:migrate
+      - name: Crear o actualizar los usuarios de la aplicación
+        run: npm run db:usuarios

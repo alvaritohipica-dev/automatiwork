@@ -54,7 +54,7 @@ deben ser distintas.
 - **Mensajes de acceso neutros**: no revelan si un correo existe. Los enlaces de correo se canjean con un botón (POST), no al abrirlos. Contraseña de 10 a 72 bytes. Límite de intentos propio, sin guardar IP ni correo en claro (HMAC).
 - **Registro cerrado por defecto** (`REGISTRATION_OPEN=false`).
 - **Cabeceras**: CSP, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS en producción; páginas privadas con `no-store`.
-- **Secretos**: solo en `.env.local` (ignorado por Git) y en Vercel como "Sensitive". La validación de `src/server/env.ts` exige https, Resend y R2 en producción.
+- **Secretos**: solo en `.env.local` (ignorado por Git), en los *Secrets* de GitHub (para los botones de instalación; GitHub los oculta en los registros) y en Vercel como "Sensitive". La clave del propietario nunca va a Vercel. La validación de `src/server/env.ts` exige https, Resend y R2 en producción.
 
 ## Límites conocidos (decisiones, no errores)
 

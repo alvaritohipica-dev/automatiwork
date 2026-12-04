@@ -8,6 +8,7 @@
  */
 import "server-only";
 import postgres from "postgres";
+import { normalizePostgresUrl } from "@/lib/postgres-url";
 import { serverEnv } from "@/server/env";
 import { assertSafeConnection } from "./safety";
 import { runAsUser, type Tx } from "./user-context";
@@ -21,7 +22,7 @@ const globalForDb = globalThis as unknown as { __awDb?: Db };
 function db(): Db {
   if (globalForDb.__awDb) return globalForDb.__awDb;
 
-  const sql = postgres(serverEnv().DATABASE_URL, {
+  const sql = postgres(normalizePostgresUrl(serverEnv().DATABASE_URL), {
     // Compatible con poolers en modo transacción (Neon, PgBouncer).
     prepare: false,
     max: 5,
