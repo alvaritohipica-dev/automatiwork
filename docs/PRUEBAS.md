@@ -6,7 +6,7 @@ falla, el cambio aparece con una ✗ roja.
 | Tipo | Comando | Cuántas | Qué cubren |
 |---|---|---|---|
 | Tipos y estilo | `npm run typecheck`, `npm run lint` | — | TypeScript estricto sin errores, reglas de ESLint |
-| Unitarias | `npm test` | 61 | DNI/NIE/CIF, contraseñas, tipos reales de archivo, nombres de descarga, traducción de errores, formularios de empleado |
+| Unitarias | `npm test` | 64 | DNI/NIE/CIF, contraseñas, tipos reales de archivo, nombres de descarga, traducción de errores, formularios de empleado |
 | Base de datos | `npm run db:test` | 60 | Aislamiento entre empresas, RLS forzada, autoría no falsificable, auditoría inmutable, superadmin sin datos del personal, suspensiones, inicio de sesión real con Better Auth, límite de intentos |
 | Navegador (E2E) | `npm run e2e` | 11 | Flujo completo de punta a punta (ver abajo) |
 
@@ -35,5 +35,6 @@ servicios con datos reales.
 - Envío real con Resend (SPF/DKIM de tu dominio).
 - Publicación en Vercel y modo producción de extremo a extremo (las E2E usan `next dev`).
 - Funcionamiento en tu Windows.
+- Los botones de GitHub con tus secretos reales (su script sí se ejecuta en cada comprobación automática, con una base de pruebas).
 
 La lista de comprobación manual de `docs/PUBLICAR.md` (paso 8) cubre estos puntos.
