@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { getSession } from "@/server/auth/session";
-import { serverEnv } from "@/server/env";
+import { signUpFormVisible } from "@/server/auth/registration";
 
 export default async function HomePage() {
   if (await getSession()) redirect("/app");
@@ -15,7 +15,7 @@ export default async function HomePage() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink href="/entrar">Entrar</ButtonLink>
-          {serverEnv().REGISTRATION_OPEN ? (
+          {(await signUpFormVisible()) ? (
             <ButtonLink href="/registro" variant="secondary">
               Crear una cuenta
             </ButtonLink>

@@ -5,14 +5,43 @@
 | Pieza | Tecnología | Dónde vive el código |
 |---|---|---|
 | Web y servidor | Next.js 16 (App Router, Server Actions, `src/proxy.ts`) | `src/app`, `src/components` |
-| Base de datos | PostgreSQL 16 (Neon, región UE) | `db/migrations`, `src/server/db` |
+| Base de datos | PostgreSQL 16–18 (Railway o Neon, región UE) | `db/migrations`, `src/server/db` |
 | Inicio de sesión | Better Auth 1.7 (tablas en el esquema `auth`) | `src/server/auth` |
-| Archivos | S3 compatible: Cloudflare R2 (producción), moto (pruebas) | `src/server/storage` |
+| Archivos | S3 compatible: Railway Buckets o Cloudflare R2 (producción), moto (pruebas) | `src/server/storage` |
 | Correo | Resend (producción); carpeta/consola en desarrollo | `src/server/email` |
 | Validación | Zod 4, compartida entre formulario y servidor | `src/lib` |
 
 `src/server/**` solo se ejecuta en el servidor (`server-only`). `src/lib/**` es
 código puro y probado con pruebas unitarias.
+
+## Publicación en Railway
+
+Railway da **una sola** cuenta de base de datos, con todos los poderes. Por eso,
+al arrancar (`npm start` → `scripts/arrancar.ts` → `db/railway.ts`):
+
+1. Con esa cuenta se aplican las migraciones.
+2. La primera vez se generan las contraseñas de `automatiwork_app` y
+   `automatiwork_auth` y el secreto de sesiones, y se guardan en
+   `app_meta.railway_secrets`, que ni la app ni el inicio de sesión pueden leer
+   (comprobado en `tests/db/railway.test.ts`).
+3. Se crean o actualizan esos dos usuarios y se comprueba que son seguros.
+4. Se arranca Next.js con un entorno **sin** la cuenta con todos los poderes: solo
+   los usuarios sin privilegios. Las variables del almacén de Railway
+   (`ENDPOINT`, `BUCKET`…) se pasan a `S3_*`.
+5. Si hay `ADMIN_EMAIL`, en cuanto esa cuenta existe y está confirmada se la
+   nombra administradora de la plataforma (se comprueba durante 2 horas tras cada arranque).
+
+Límite honesto: el proceso que arranca la app (no la app) sí conoce la cuenta con
+todos los poderes, porque Railway la pone en el contenedor. La app nunca la recibe,
+y el aislamiento entre empresas lo sigue imponiendo la base de datos (RLS).
+Con Neon (ver `PUBLICAR.md`) esa cuenta ni siquiera llega al servidor.
+
+## Quién puede crear cuenta
+
+- `REGISTRATION_OPEN=true`: cualquiera.
+- Si no, solo `ADMIN_EMAIL` (para que el dueño cree la suya). A cualquier otro correo
+  se le responde igual que si se hubiera registrado, sin crear nada ni enviar correo:
+  no se revela quién es el administrador. Lo impone también un hook de Better Auth.
 
 ## Pantallas
 

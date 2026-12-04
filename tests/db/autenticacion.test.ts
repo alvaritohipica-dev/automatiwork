@@ -35,7 +35,7 @@ beforeAll(async () => {
     pool,
     appUrl: "http://localhost:3000",
     secret: "secreto-de-pruebas-0123456789abcdefghij",
-    registrationOpen: true,
+    canSignUp: (email) => !email.startsWith("bloqueado"),
     secureCookies: false,
     mailer,
     isAccountActive: async (userId) => {
@@ -94,6 +94,16 @@ describe("Better Auth con el esquema real", () => {
     await registerAndVerify(email);
     await expect(auth.api.signUpEmail({ body: { name: "Otra", email, password: "otra-frase-cualquiera" } })).resolves.toBeTruthy();
     expect(sent.some((m) => m.kind === "existing" && m.to === email)).toBe(true);
+  });
+
+  it("si el registro no está permitido para ese correo, no se crea la cuenta ni se envía nada", async () => {
+    const email = "bloqueado@ejemplo.test";
+    const before = sent.length;
+    // Better Auth puede responder con un "éxito" ficticio (no revela nada) o con error.
+    await auth.api.signUpEmail({ body: { name: "Nadie", email, password: PASSWORD } }).catch(() => null);
+    const { rows } = await pool.query(`select 1 from "user" where email = $1`, [email]);
+    expect(rows).toHaveLength(0);
+    expect(sent.length).toBe(before);
   });
 
   it("guarda la contraseña cifrada, nunca en claro", async () => {

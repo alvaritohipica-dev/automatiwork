@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { getAuth, getAuthPool } from "@/server/auth";
 import { hitRateLimit, RATE_RULES, rateKey, type RateRule } from "@/server/auth/rate-limit";
 import { requireSession } from "@/server/auth/session";
+import { signUpAllowedFor } from "@/server/auth/registration";
 import { serverEnv } from "@/server/env";
 import { clientIp, safeNextPath } from "@/server/request";
 import { type FormState, withoutSecrets } from "@/lib/forms";
@@ -85,7 +86,8 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
 // Registro
 // ---------------------------------------------------------------------------
 export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!serverEnv().REGISTRATION_OPEN) {
+  const env = serverEnv();
+  if (!env.REGISTRATION_OPEN && !env.ADMIN_EMAIL) {
     return { status: "error", message: "El registro de cuentas nuevas está cerrado en este momento." };
   }
   const raw = formToObject(form);
@@ -96,6 +98,10 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   if (!(await allowed(RATE_RULES.signUp, "signup-ip", await clientIp()))) {
     return { status: "error", message: TOO_MANY, values };
   }
+
+  // Registro cerrado salvo para el administrador: al resto se le responde
+  // igual que si se hubiera registrado, sin crear nada ni enviar correo.
+  if (!signUpAllowedFor(parsed.data.email)) redirect("/registro/revisa-tu-correo");
 
   try {
     const auth = await getAuth();

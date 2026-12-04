@@ -3,14 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getSession } from "@/server/auth/session";
-import { serverEnv } from "@/server/env";
+import { signUpFormVisible } from "@/server/auth/registration";
 import { SignUpForm } from "./sign-up-form";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
 export default async function SignUpPage() {
   if (await getSession()) redirect("/app");
-  const open = serverEnv().REGISTRATION_OPEN;
+  const open = await signUpFormVisible();
   return (
     <div className="space-y-6">
       <div>

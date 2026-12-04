@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getSession } from "@/server/auth/session";
-import { serverEnv } from "@/server/env";
+import { signUpFormVisible } from "@/server/auth/registration";
 import { safeNextPath } from "@/server/request";
 import { SignInForm } from "./sign-in-form";
 
@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/entrar">)
       </div>
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       <SignInForm next={next || undefined} />
-      {serverEnv().REGISTRATION_OPEN ? (
+      {(await signUpFormVisible()) ? (
         <p className="text-center text-sm text-zinc-600">
           ¿No tienes cuenta?{" "}
           <Link href="/registro" className="font-medium text-brand-700 hover:underline">

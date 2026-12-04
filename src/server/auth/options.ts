@@ -29,7 +29,8 @@ export type AuthDeps = {
   pool: Pool;
   appUrl: string;
   secret: string;
-  registrationOpen: boolean;
+  /** ¿Puede este correo crear una cuenta nueva? (registro abierto o administrador) */
+  canSignUp: (email: string) => boolean;
   mailer: AuthMailer;
   secureCookies: boolean;
   /** Devuelve false si la cuenta está suspendida o no existe su perfil. */
@@ -57,7 +58,8 @@ export function buildAuthOptions(deps: AuthDeps) {
     },
     emailAndPassword: {
       enabled: true,
-      disableSignUp: !deps.registrationOpen,
+      // El permiso real lo decide canSignUp (ver databaseHooks.user).
+      disableSignUp: false,
       requireEmailVerification: true,
       autoSignIn: false,
       minPasswordLength: 10,
@@ -89,6 +91,15 @@ export function buildAuthOptions(deps: AuthDeps) {
     // nuestro (src/server/auth/rate-limit.ts), que también guarda en la base.
     rateLimit: { enabled: false },
     databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (!deps.canSignUp(user.email.toLowerCase())) {
+              throw new APIError("FORBIDDEN", { code: "SIGN_UP_CLOSED", message: "Registro cerrado" });
+            }
+          },
+        },
+      },
       session: {
         create: {
           before: async (session) => {

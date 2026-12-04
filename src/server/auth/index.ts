@@ -7,6 +7,7 @@ import { mailer } from "@/server/email/send";
 import { normalizePostgresUrl } from "@/lib/postgres-url";
 import { isProduction, serverEnv } from "@/server/env";
 import { createAuth, type Auth } from "./options";
+import { signUpAllowedFor } from "./registration";
 import { assertSafeAuthConnection } from "./safety";
 
 type AuthState = { auth: Auth; pool: Pool; ready: Promise<void> };
@@ -29,7 +30,7 @@ function state(): AuthState {
     pool,
     appUrl: env.APP_URL,
     secret: env.BETTER_AUTH_SECRET,
-    registrationOpen: env.REGISTRATION_OPEN,
+    canSignUp: (email) => signUpAllowedFor(email),
     secureCookies: isProduction,
     mailer,
     isAccountActive: async (userId) => {

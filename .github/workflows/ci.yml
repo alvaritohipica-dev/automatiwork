@@ -9,11 +9,16 @@ permissions:
 
 jobs:
   check:
-    name: Tipos, lint, pruebas y base de datos
+    name: Tipos, lint, pruebas y base de datos (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 16: Neon. 17 y 18: versiones que puede usar Railway.
+        postgres: ["16", "17", "18"]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:

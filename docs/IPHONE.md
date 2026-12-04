@@ -1,4 +1,7 @@
-# Poner AUTOMATIWORK en marcha solo con un iPhone
+# Poner AUTOMATIWORK en marcha solo con un iPhone (alternativa con Neon, R2 y Vercel)
+
+> **Recomendado:** la guía de Railway, [`RAILWAY.md`](RAILWAY.md), es más corta y solo
+> necesita dos cuentas. Esta guía queda como alternativa.
 
 Todo se hace desde **Safari**. Tiempo: 1–2 horas la primera vez.
 Si un paso no sale como dice aquí, para y haz una **captura de pantalla**.

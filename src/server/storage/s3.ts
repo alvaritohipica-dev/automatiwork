@@ -18,6 +18,8 @@ export type StorageConfig = {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /** true: https://host/bucket/clave. false: https://bucket.host/clave (Railway). */
+  forcePathStyle: boolean;
 };
 
 export const SIGNED_URL_SECONDS = 60;
@@ -26,7 +28,7 @@ export function createStorage(config: StorageConfig) {
   const client = new S3Client({
     endpoint: config.endpoint,
     region: config.region,
-    forcePathStyle: true,
+    forcePathStyle: config.forcePathStyle,
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
   });
   const Bucket = config.bucket;

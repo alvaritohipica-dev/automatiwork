@@ -31,6 +31,14 @@ const serverEnvSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((v) => v === "true"),
+    /**
+     * Correo del administrador. Aunque el registro esté cerrado, ese correo (y
+     * solo ese) puede crear su cuenta. Opcional.
+     */
+    ADMIN_EMAIL: z.preprocess(
+      (v) => (typeof v === "string" && v.trim() !== "" ? v.trim().toLowerCase() : undefined),
+      z.string().email().optional(),
+    ),
     /** Correo transaccional (Resend). Obligatorio en producción. */
     RESEND_API_KEY: z.string().startsWith("re_").optional(),
     /** Remitente verificado, p. ej. "AUTOMATIWORK <no-responder@tudominio.es>". */
@@ -41,6 +49,11 @@ const serverEnvSchema = z
     S3_BUCKET: z.string().min(3),
     S3_ACCESS_KEY_ID: z.string().min(1),
     S3_SECRET_ACCESS_KEY: z.string().min(1),
+    /**
+     * Estilo de dirección del almacén. Si no se indica: "true" para servidores
+     * locales (http) y "false" para los de internet (Railway exige "false").
+     */
+    S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).optional(),
   })
   .superRefine((env, ctx) => {
     if (isProduction) {
@@ -52,9 +65,14 @@ const serverEnvSchema = z
     if (env.DATABASE_URL === env.AUTH_DATABASE_URL) {
       ctx.addIssue({ code: "custom", path: ["AUTH_DATABASE_URL"], message: "debe ser un usuario distinto de DATABASE_URL" });
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    S3_FORCE_PATH_STYLE:
+      env.S3_FORCE_PATH_STYLE !== undefined ? env.S3_FORCE_PATH_STYLE === "true" : env.S3_ENDPOINT.startsWith("http://"),
+  }));
 
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+export type ServerEnv = z.output<typeof serverEnvSchema>;
 
 let cached: ServerEnv | undefined;
 

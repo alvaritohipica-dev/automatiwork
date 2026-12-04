@@ -2,8 +2,11 @@
 
 SaaS multiempresa de gestión de personal para empresas de España.
 Reconstruido desde cero **sin Supabase**: Next.js 16 + TypeScript + Tailwind 4,
-PostgreSQL (Neon, UE), Better Auth, Cloudflare R2 (archivos) y Resend (correo).
-Pensado para publicarse en Vercel.
+PostgreSQL, Better Auth, almacén de archivos S3 y Resend (correo).
+
+**Forma recomendada de publicarla: Railway** (base de datos, archivos y web en una
+sola cuenta) + Resend. Guía para hacerlo desde el iPhone: [`docs/RAILWAY.md`](docs/RAILWAY.md).
+También funciona con Neon + Cloudflare R2 + Vercel ([`docs/PUBLICAR.md`](docs/PUBLICAR.md)).
 
 ## Qué hace hoy
 
@@ -22,6 +25,7 @@ Pensado para publicarse en Vercel.
 ```powershell
 npm install
 npm run dev            # la aplicación en http://localhost:3000
+npm start              # arranca la versión compilada (en Railway, además prepara la base)
 npm run check          # tipos + lint + pruebas unitarias
 npm run build          # compila como en producción
 npm run db:migrate     # instala/actualiza la base (usa DATABASE_URL_MIGRATIONS)
@@ -39,8 +43,9 @@ y **Administrador de la plataforma**. Usan los secretos del repositorio; ver `do
 
 ## Documentación
 
-- [`docs/PUBLICAR.md`](docs/PUBLICAR.md): **guía paso a paso** para ponerla en marcha desde un ordenador (Neon, R2, Resend, Vercel).
-- [`docs/IPHONE.md`](docs/IPHONE.md): la misma puesta en marcha **solo con un iPhone**, usando los botones de GitHub.
+- [`docs/RAILWAY.md`](docs/RAILWAY.md): **recomendado**. Puesta en marcha con Railway desde el iPhone (2 cuentas).
+- [`docs/PUBLICAR.md`](docs/PUBLICAR.md): alternativa con Neon, Cloudflare R2 y Vercel, desde un ordenador.
+- [`docs/IPHONE.md`](docs/IPHONE.md): esa misma alternativa solo con un iPhone, usando los botones de GitHub.
 - [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): cómo está construida y qué reglas de seguridad cumple.
 - [`docs/BASE_DE_DATOS.md`](docs/BASE_DE_DATOS.md): usuarios de base de datos, RLS y cómo escribir consultas.
 - [`docs/PRUEBAS.md`](docs/PRUEBAS.md): qué se prueba, qué se ha comprobado y qué **no**.
